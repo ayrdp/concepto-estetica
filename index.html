@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entresòl · estética en un entresuelo del Eixample (concepto)</title>
+<meta name="description" content="Concepto de web para un centro de estética: cada tratamiento en su habitación del piso, con el precio delante y la cita por WhatsApp con el tiempo y el total ya sumados.">
+<meta property="og:title" content="Entresòl · estética en un entresuelo del Eixample">
+<meta property="og:description" content="Concepto de web para un centro de estética. Toca lo que quieres y te llega a WhatsApp con el tiempo y el precio sumados.">
+<meta property="og:image" content="https://ayrdp.github.io/concepto-estetica/og.jpg">
+<meta property="og:url" content="https://ayrdp.github.io/concepto-estetica/">
+<link rel="canonical" href="https://ayrdp.github.io/concepto-estetica/">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#f3eee6">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="fonts/melodrama-300.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="img/portada-800.webp" as="image" media="(max-width: 699px)">
+<link rel="preload" href="img/portada-ancha-1600.webp" as="image" media="(min-width: 700px)">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="saltar" href="#cita">Ir a pedir cita</a>
+
+<header class="cab">
+  <a class="logo" href="#" aria-label="Entresòl, inicio"><span>Entresòl</span></a>
+  <p class="cab__dato"><span class="abierto" data-ahora>Enric Granados 54</span></p>
+  <p class="cab__concepto">Concepto<span> · negocio inventado</span></p>
+  <a class="btn btn--cab" href="#cita"><span class="rueda" data-t="Pedir cita">Pedir cita</span></a>
+</header>
+
+<main>
+<section class="portada" aria-labelledby="t-portada">
+  <h1 id="t-portada" class="nombre" aria-label="Entresòl, estética"><span class="nombre__palabra">Entresòl</span></h1>
+  <div class="portada__rejilla">
+    <div class="portada__texto">
+      <p class="entrada">Estética en un entresuelo de Enric Granados. Cuatro habitaciones, cada una para una cosa.</p>
+      <p>Cada habitación tiene su carta, con el precio delante. Lo que elijas te llega a WhatsApp ya sumado: tiempo y precio.</p>
+      <a class="btn" href="#piso"><span class="rueda" data-t="Ver el piso">Ver el piso</span></a>
+      <p class="portada__datos">De lunes a viernes, de 10 a 20 h.<br>Sábados, de 10 a 14 h.<br>FGC Provença, a dos minutos.</p>
+    </div>
+    <figure class="portada__foto">
+      <picture>
+        <source media="(min-width: 700px)" srcset="img/portada-ancha-1600.webp 1600w, img/portada-ancha-800.webp 800w" sizes="60vw">
+        <img src="img/portada-800.webp" srcset="img/portada-800.webp 800w, img/portada-1600.webp 1600w" sizes="100vw" width="800" height="1000" alt="Una clienta tumbada en la camilla, con la luz de la tarde en el cuello" fetchpriority="high">
+      </picture>
+    </figure>
+  </div>
+</section>
+
+<section class="piso" id="piso" aria-labelledby="t-piso">
+  <h2 id="t-piso" class="h2 piso__titulo">Medio piso por encima de la calle</h2>
+  <div class="piso__texto">
+    <p>Desde el portal se sube un tramo de escalera y es la primera puerta a la izquierda. Te abre Laia en el rebedor y te lleva por el pasillo de baldosa hasta tu habitación.</p>
+    <ol class="piso__lista">
+      <li><a href="#sala"><b>1</b>Sala de les rajoles <span>cara, cejas y pestañas</span></a></li>
+      <li><a href="#cabina"><b>2</b>Cabina petita <span>depilación</span></a></li>
+      <li><a href="#fons"><b>3</b>Habitació del fons <span>masaje y cuerpo</span></a></li>
+      <li><a href="#galeria"><b>4</b>Galeria <span>manos y pies</span></a></li>
+    </ol>
+  </div>
+  <div class="piso__escena">
+  <div class="piso__fijo">
+    <figure class="ventana" aria-hidden="true">
+      <div class="ventana__fotos">
+        <img class="on" src="img/rajola-800.webp" width="800" height="800" loading="lazy" alt="">
+        <img src="img/ventana-sala-800.webp" width="800" height="800" loading="lazy" alt="">
+        <img src="img/ventana-cabina-800.webp" width="800" height="800" loading="lazy" alt="">
+        <img src="img/ventana-fons-800.webp" width="800" height="800" loading="lazy" alt="">
+        <img src="img/ventana-galeria-800.webp" width="800" height="800" loading="lazy" alt="">
+      </div>
+      <figcaption class="ventana__pie"><span class="ventana__rail">
+        <span><b>0</b>Rebedor<i>te abre Laia</i></span>
+        <span><b>1</b>Sala de les rajoles<i>cara, cejas y pestañas</i></span>
+        <span><b>2</b>Cabina petita<i>depilación</i></span>
+        <span><b>3</b>Habitació del fons<i>masaje y cuerpo</i></span>
+        <span><b>4</b>Galeria<i>manos y pies</i></span>
+      </span></figcaption>
+    </figure>
+  <div class="piso__plano">
+    <svg class="plano" id="plano" viewBox="0 0 1000 470" role="img" aria-labelledby="plano-t">
+      <title id="plano-t">Plano del entresuelo: la sala da a la calle, la galería al patio de manzana y el pasillo las une</title>
+      <g class="plano__estancias">
+        <a href="#sala" data-hab="sala"><text class="num" x="160" y="200">1</text><rect x="10" y="10" width="300" height="290"/><text x="160" y="150">Sala de les rajoles</text><text class="pq" x="160" y="178">cara</text></a>
+        <a href="#cabina" data-hab="cabina"><text class="num" x="395" y="200">2</text><rect x="310" y="10" width="170" height="290"/><text x="395" y="150">Cabina petita</text><text class="pq" x="395" y="178">depilación</text></a>
+        <a href="#fons" data-hab="fons"><text class="num" x="615" y="200">3</text><rect x="480" y="10" width="270" height="290"/><text x="615" y="150">Habitació del fons</text><text class="pq" x="615" y="178">cuerpo</text></a>
+        <a href="#galeria" data-hab="galeria"><text class="num" x="870" y="200">4</text><rect x="750" y="10" width="240" height="450"/><text x="870" y="150">Galeria</text><text class="pq" x="870" y="178">manos y pies</text></a>
+      </g>
+      <rect class="plano__rebedor" x="390" y="370" width="200" height="90"/>
+      <text class="plano__nota" x="490" y="420">rebedor</text>
+      <text class="plano__nota" x="200" y="420">lavabo</text>
+      <text class="plano__nota calle" x="-235" y="-14" transform="rotate(-90)">calle Enric Granados</text>
+      <text class="plano__nota calle" x="235" y="-1012" transform="rotate(90)">patio de manzana</text>
+      <path class="plano__muro" d="M10 10H990V460H530M450 460H10V10"/>
+      <path class="plano__tabique" d="M310 10V150M310 190V300M480 10V150M480 190V300M750 10V150M750 190V300M10 300H180M240 300H390M440 300H560M620 300H750M10 370H390M590 370H750M390 370V460M590 370V460M750 370V460M120 370V460"/>
+      <path class="plano__balcon" d="M10 70H2V240H10"/>
+      <path class="plano__ventana" d="M990 40V430"/>
+      <path class="plano__recorrido" id="recorrido" d="M490 462V335H210V250V335H415V250V335H590V250V335H870V250"/>
+      <circle class="plano__tu" r="7" cx="490" cy="462"/>
+    </svg>
+  </div>
+  </div>
+  </div>
+</section>
+
+<section class="hab hab--sala" id="sala" aria-labelledby="t-sala">
+  <figure class="hab__foto">
+    <img src="img/cara-800.webp" srcset="img/cara-800.webp 800w, img/cara-1600.webp 1600w" sizes="(min-width: 900px) 40vw, 100vw" width="800" height="1000" loading="lazy" alt="Una clienta con la mascarilla puesta en la camilla de la sala">
+  </figure>
+  <div class="hab__texto">
+    <h2 id="t-sala" class="h2">Sala de les rajoles</h2>
+    <p class="hab__que">Cara, cejas y pestañas</p>
+    <p>Es la que da a la calle, con el balcón y el suelo hidráulico de cuando se hizo la casa. Es la habitación con más luz, y la piel se trabaja mejor con luz.</p>
+    <figure class="hab__detalle">
+      <img src="img/rajola-800.webp" width="800" height="800" loading="lazy" alt="Detalle del suelo hidráulico: rosas terracota entre hojas verdes">
+      <figcaption>El suelo de la sala. La rosa del centro es nuestro sello.</figcaption>
+    </figure>
+    <ul class="carta" data-hab="sala">
+      <li><button class="t" type="button" data-n="Higiene facial con extracción" data-min="60" data-eur="58"><span class="t__n">Higiene facial con extracción</span><span class="t__m">60 min</span><span class="t__e">58 €</span></button></li>
+      <li><button class="t" type="button" data-n="Facial hidratante con masaje" data-min="75" data-eur="72"><span class="t__n">Facial hidratante con masaje</span><span class="t__m">75 min</span><span class="t__e">72 €</span></button></li>
+      <li><button class="t" type="button" data-n="Peeling suave" data-min="45" data-eur="65"><span class="t__n">Peeling suave</span><span class="t__m">45 min</span><span class="t__e">65 €</span></button></li>
+      <li><button class="t" type="button" data-n="Diseño de cejas" data-min="20" data-eur="16"><span class="t__n">Diseño de cejas</span><span class="t__m">20 min</span><span class="t__e">16 €</span></button></li>
+      <li><button class="t" type="button" data-n="Lifting de pestañas con tinte" data-min="60" data-eur="52"><span class="t__n">Lifting de pestañas con tinte</span><span class="t__m">60 min</span><span class="t__e">52 €</span></button></li>
+    </ul>
+  </div>
+</section>
+
+<section class="hab hab--cabina" id="cabina" aria-labelledby="t-cabina">
+  <div class="hab__texto">
+    <h2 id="t-cabina" class="h2">Cabina petita</h2>
+    <p class="hab__que">Depilación</p>
+    <p>Cabe una camilla y poco más, y por eso va rápido: casi todas las citas son de un cuarto de hora. Cera tibia de un solo uso, e hilo para la cara.</p>
+  </div>
+  <ul class="carta" data-hab="cabina">
+    <li><button class="t" type="button" data-n="Cera piernas enteras" data-min="30" data-eur="26"><span class="t__n">Piernas enteras</span><span class="t__m">30 min</span><span class="t__e">26 €</span></button></li>
+    <li><button class="t" type="button" data-n="Cera ingles" data-min="15" data-eur="14"><span class="t__n">Ingles</span><span class="t__m">15 min</span><span class="t__e">14 €</span></button></li>
+    <li><button class="t" type="button" data-n="Axilas" data-min="10" data-eur="9"><span class="t__n">Axilas</span><span class="t__m">10 min</span><span class="t__e">9 €</span></button></li>
+    <li><button class="t" type="button" data-n="Labio con hilo" data-min="10" data-eur="8"><span class="t__n">Labio con hilo</span><span class="t__m">10 min</span><span class="t__e">8 €</span></button></li>
+  </ul>
+</section>
+
+<section class="hab hab--fons" id="fons" aria-labelledby="t-fons">
+  <div class="fons">
+    <div class="hab__texto">
+      <h2 id="t-fons" class="h2">Habitació del fons</h2>
+      <p class="hab__que">Masaje y cuerpo</p>
+      <p>Al fondo del piso ya no llega el ruido de la calle. Luz baja, camilla caliente y Nora, que antes de empezar te pregunta dónde te duele y cuánta presión quieres.</p>
+      <ul class="carta" data-hab="fons">
+        <li><button class="t" type="button" data-n="Masaje de espalda" data-min="30" data-eur="35"><span class="t__n">Masaje de espalda</span><span class="t__m">30 min</span><span class="t__e">35 €</span></button></li>
+        <li><button class="t" type="button" data-n="Masaje relajante" data-min="60" data-eur="58"><span class="t__n">Masaje relajante</span><span class="t__m">60 min</span><span class="t__e">58 €</span></button></li>
+        <li><button class="t" type="button" data-n="Drenaje linfático" data-min="60" data-eur="62"><span class="t__n">Drenaje linfático</span><span class="t__m">60 min</span><span class="t__e">62 €</span></button></li>
+      </ul>
+    </div>
+    <figure class="hab__foto">
+      <img src="img/espalda-800.webp" srcset="img/espalda-800.webp 800w, img/espalda-1600.webp 1600w" sizes="(min-width: 900px) 36vw, 100vw" width="800" height="1000" loading="lazy" alt="Manos de la masajista sobre la espalda de una clienta, con la sábana recogida">
+    </figure>
+  </div>
+</section>
+
+<section class="hab hab--galeria" id="galeria" aria-labelledby="t-galeria">
+  <figure class="galeria__luz">
+    <picture>
+      <source media="(min-width: 700px)" srcset="img/galeria-ancha-1600.webp 1600w, img/galeria-ancha-800.webp 800w" sizes="100vw">
+      <img src="img/galeria-800.webp" width="800" height="1000" loading="lazy" alt="Toallas dobladas al sol de la galería, con la sombra de una palmera">
+    </picture>
+  </figure>
+  <h2 id="t-galeria" class="h2 galeria__titulo">Galeria</h2>
+  <div class="galeria__abajo">
+    <div class="hab__texto">
+      <p class="hab__que">Manos y pies</p>
+      <p>Da al patio de manzana. Por la mañana entra el sol de lado y, con él, la sombra de la palmera del vecino. Con luz de verdad ves el color tal y como saldrá a la calle.</p>
+      <ul class="carta" data-hab="galeria">
+        <li><button class="t" type="button" data-n="Manicura con semipermanente" data-min="45" data-eur="28"><span class="t__n">Manicura con semipermanente</span><span class="t__m">45 min</span><span class="t__e">28 €</span></button></li>
+        <li><button class="t" type="button" data-n="Manicura rusa" data-min="75" data-eur="38"><span class="t__n">Manicura rusa</span><span class="t__m">75 min</span><span class="t__e">38 €</span></button></li>
+        <li><button class="t" type="button" data-n="Pedicura completa" data-min="60" data-eur="40"><span class="t__n">Pedicura completa</span><span class="t__m">60 min</span><span class="t__e">40 €</span></button></li>
+        <li><button class="t" type="button" data-n="Retirar semipermanente" data-min="15" data-eur="8"><span class="t__n">Retirar semipermanente</span><span class="t__m">15 min</span><span class="t__e">8 €</span></button></li>
+      </ul>
+    </div>
+    <figure class="hab__foto">
+      <img src="img/manos-800.webp" srcset="img/manos-800.webp 800w, img/manos-1600.webp 1600w" sizes="(min-width: 900px) 30vw, 100vw" width="800" height="1000" loading="lazy" alt="Una manicurista lima la uña de una clienta junto a la lámpara de secado">
+    </figure>
+  </div>
+</section>
+
+<section class="cita" id="cita" aria-labelledby="t-cita">
+  <div class="cita__texto">
+    <h2 id="t-cita" class="h2">Tu cita</h2>
+    <p>Lo que has ido eligiendo por el piso queda apuntado en esta tarjeta. Nos la mandas por WhatsApp y te decimos día y hora.</p>
+  </div>
+  <article class="tarjeta" aria-live="polite">
+    <div class="tarjeta__cab">
+      <span class="logo logo--pq"><span>Entresòl</span></span>
+      <svg class="sello" viewBox="0 0 100 100" aria-hidden="true"><use href="#rosa"/></svg>
+    </div>
+    <p class="tarjeta__vacia">Todavía no has tocado nada. Vuelve a <a href="#sala">la sala</a>, <a href="#cabina">la cabina</a>, <a href="#fons">la habitación del fondo</a> o <a href="#galeria">la galería</a> y elige.</p>
+    <ul class="tarjeta__lista"></ul>
+    <p class="tarjeta__total" hidden><span>Total aproximado</span><span class="tarjeta__suma" aria-hidden="true"></span><span class="vh tarjeta__suma-sr"></span></p>
+    <fieldset class="opc">
+      <legend>Te va mejor</legend>
+      <label><input type="radio" name="franja" value="por la mañana" checked><span>por la mañana</span></label>
+      <label><input type="radio" name="franja" value="por la tarde"><span>por la tarde</span></label>
+    </fieldset>
+    <fieldset class="opc">
+      <legend>Para</legend>
+      <label><input type="radio" name="semana" value="esta semana" checked><span>esta semana</span></label>
+      <label><input type="radio" name="semana" value="la semana que viene"><span>la semana que viene</span></label>
+    </fieldset>
+    <a class="btn btn--wa" href="https://wa.me/?text=Hola%2C%20quer%C3%ADa%20pedir%20cita%20en%20Entres%C3%B2l." target="_blank" rel="noopener"><span class="rueda" data-t="Enviar por WhatsApp">Enviar por WhatsApp</span></a>
+  </article>
+</section>
+
+<section class="llegar" id="llegar" aria-labelledby="t-llegar">
+  <h2 id="t-llegar" class="direccion"><span class="esc"><span>Enric</span></span> <span class="esc"><span>Granados</span></span> <span class="esc"><span>54</span></span></h2>
+  <div class="llegar__rejilla">
+    <p class="llegar__piso">Entresòl 1a<br>08008 Barcelona</p>
+    <table class="horario">
+      <caption>Horario</caption>
+      <tbody>
+        <tr data-d="1"><th>Lunes</th><td>10:00 – 20:00</td></tr>
+        <tr data-d="2"><th>Martes</th><td>10:00 – 20:00</td></tr>
+        <tr data-d="3"><th>Miércoles</th><td>10:00 – 20:00</td></tr>
+        <tr data-d="4"><th>Jueves</th><td>10:00 – 20:00</td></tr>
+        <tr data-d="5"><th>Viernes</th><td>10:00 – 20:00</td></tr>
+        <tr data-d="6"><th>Sábado</th><td>10:00 – 14:00</td></tr>
+        <tr data-d="0"><th>Domingo</th><td>Cerrado</td></tr>
+      </tbody>
+    </table>
+    <div class="llegar__como">
+      <p>FGC Provença, a dos minutos.<br>L3 y L5 Diagonal, a seis.</p>
+      <p>Teléfono 93 451 28 07</p>
+      <a class="enlace" href="https://www.google.com/maps/search/?api=1&amp;query=Carrer+d%27Enric+Granados+54+Barcelona" target="_blank" rel="noopener">Abrir en el mapa</a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="pie">
+  <span class="logo logo--pq"><span>Entresòl</span></span>
+  <p><strong>Concepto.</strong> Entresòl no existe: es un negocio inventado para enseñar cómo puede ser la web de un centro de estética. La dirección, el teléfono y los precios son de ejemplo, y el botón de WhatsApp abre el mensaje escrito sin destinatario.</p>
+  <p>Fotos de muestra (Unsplash).</p>
+</footer>
+
+<a class="flota" href="#cita" aria-label="Pedir cita"><span class="flota__t">Pedir cita</span><span class="flota__n" hidden></span></a>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="rosa" viewBox="0 0 100 100">
+    <rect x="3" y="3" width="94" height="94" fill="none" stroke="currentColor" stroke-width="3"/>
+    <g fill="none" stroke="currentColor" stroke-width="3">
+      <path d="M3 25Q22 22 25 3M75 3Q78 22 97 25M97 75Q78 78 75 97M25 97Q22 78 3 75"/>
+      <g transform="translate(50 50)">
+        <path d="M0-34C9-24 9-12 0-8C-9-12-9-24 0-34Z"/><path d="M0-34C9-24 9-12 0-8C-9-12-9-24 0-34Z" transform="rotate(45)"/>
+        <path d="M0-34C9-24 9-12 0-8C-9-12-9-24 0-34Z" transform="rotate(90)"/><path d="M0-34C9-24 9-12 0-8C-9-12-9-24 0-34Z" transform="rotate(135)"/>
+        <path d="M0-34C9-24 9-12 0-8C-9-12-9-24 0-34Z" transform="rotate(180)"/><path d="M0-34C9-24 9-12 0-8C-9-12-9-24 0-34Z" transform="rotate(225)"/>
+        <path d="M0-34C9-24 9-12 0-8C-9-12-9-24 0-34Z" transform="rotate(270)"/><path d="M0-34C9-24 9-12 0-8C-9-12-9-24 0-34Z" transform="rotate(315)"/>
+        <circle r="6"/>
+      </g>
+    </g>
+  </symbol>
+</svg>
+<script src="app.js" defer></script>
+</body>
+</html>
