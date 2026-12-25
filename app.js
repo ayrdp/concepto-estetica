@@ -1,286 +1,260 @@
-/* Entresòl · concepto. Tu cita (función), plano que se recorre (protagonista), horario de hoy. */
+/* Entresòl v2 (concepto): la visita al piso atada al scroll, las cartas y Tu cita. Sin librerias. */
 (() => {
   const $ = (s, c = document) => c.querySelector(s), $$ = (s, c = document) => [...c.querySelectorAll(s)];
-  const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (!quieto) document.documentElement.classList.add('mueve');
+  const mueve = document.documentElement.classList.contains('mueve');
+  const EASE = 'cubic-bezier(.19,1,.22,1)', movil = matchMedia('(max-width:899px)');
+  const lim = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), suave = t => t * t * (3 - 2 * t), espera = ms => new Promise(r => setTimeout(r, ms));
+
+  /* ---------- Todo lo que se toca responde donde esta el dedo ---------- */
+  addEventListener('pointerdown', e => {
+    const b = e.target.closest?.('.bt,.t,.b'); if (!b) return;
+    const r = b.getBoundingClientRect(), t0 = performance.now();
+    b.style.setProperty('--x', e.clientX - r.left + 'px'); b.style.setProperty('--y', e.clientY - r.top + 'px');
+    b.classList.add('toca');
+    const suelta = () => { setTimeout(() => b.classList.remove('toca'), Math.max(0, 140 - (performance.now() - t0))); removeEventListener('pointerup', suelta); removeEventListener('pointercancel', suelta); };
+    addEventListener('pointerup', suelta); addEventListener('pointercancel', suelta);
+  }, { passive: true });
+  $$('.bt').forEach(b => b.addEventListener('pointerenter', e => {
+    if (e.pointerType !== 'mouse') return;
+    const r = b.getBoundingClientRect();
+    b.style.setProperty('--x', e.clientX - r.left + 'px'); b.style.setProperty('--y', e.clientY - r.top + 'px');
+  }));
+
+  /* ---------- Cifras: rueda solo la que cambia ---------- */
+  const trozos = s => s.match(/\d|[^\d]+/g) || [];
+  function cifra(el, texto, sube = true, ms = 380) {
+    if (el.dataset.v === texto) return;
+    const antes = el.dataset.v ? trozos(el.dataset.v) : null, ahora = trozos(texto);
+    el.dataset.v = texto; el.textContent = '';
+    ahora.forEach((t, i) => {
+      const v = antes && antes[antes.length - ahora.length + i], c = document.createElement('span'); c.className = 'cf';
+      const n = document.createElement('u'); n.textContent = t; c.append(n); el.append(c);
+      if (!mueve || !antes || v === t) return;
+      const d = sube ? 100 : -100, o = { duration: ms, easing: EASE, delay: (ahora.length - 1 - i) * 18, fill: 'backwards' };
+      n.animate([{ transform: `translateY(${d}%)` }, { transform: 'none' }], o);
+      if (v) { const s = document.createElement('u'); s.textContent = v; s.setAttribute('aria-hidden', 'true'); c.append(s); s.animate([{ transform: 'none' }, { transform: `translateY(${-d}%)` }], { ...o, fill: 'both' }).finished.then(() => s.remove(), () => {}); }
+    });
+  }
 
   /* ---------- Tu cita ---------- */
-  const elegidos = new Map();
-  let ver = () => {};
-  const tarjeta = $('.tarjeta'), lista = $('.tarjeta__lista'), total = $('.tarjeta__total'), suma = $('.tarjeta__suma');
-  const wa = $('.btn--wa'), sello = $('.sello'), flotaN = $('.flota__n');
-  const durac = m => (m >= 60 ? Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : '') : m + ' min');
-
+  const elegidos = new Map(), filas = $$('.t'), tarjeta = $('.tarjeta'), lista = $('.lista'), suma = $('.suma'), sumaN = $('[data-suma]'), citas = $$('[data-cita]'), tots = $$('[data-tot]'), wa = $('.bt--wa');
+  const durac = m => m >= 60 ? Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + m % 60 + ' min' : '') : m + ' min';
+  function cuenta() { let min = 0, eur = 0; for (const d of elegidos.values()) { min += d.min; eur += d.eur; } return { min, eur }; }
   function mensaje() {
-    const f = $('input[name=franja]:checked').value, s = $('input[name=semana]:checked').value;
-    if (!elegidos.size) return 'Hola, quería pedir cita en Entresòl. Me iría mejor ' + f + ', ' + s + '.';
-    let min = 0, eur = 0;
-    const filas = [...elegidos].map(([n, d]) => { min += d.min; eur += d.eur; return '· ' + n + ' (' + d.min + ' min, ' + d.eur + ' €)'; });
-    return 'Hola, quería pedir cita en Entresòl para:\n' + filas.join('\n') + '\nTotal aprox.: ' + durac(min) + ' · ' + eur + ' €\nMe iría mejor ' + f + ', ' + s + '. Gracias.';
+    const f = $('input[name=franja]:checked').value, s = $('input[name=semana]:checked').value, { min, eur } = cuenta();
+    if (!elegidos.size) return `Hola, quería pedir cita en Entresòl. Me iría mejor ${f}, ${s}.`;
+    return `Hola, quería pedir cita en Entresòl para:\n${[...elegidos].map(([n, d]) => `- ${n} (${d.min} min, ${d.eur} €)`).join('\n')}\nTotal aproximado: ${durac(min)}, ${eur} €\nMe iría mejor ${f}, ${s}. Gracias.`;
   }
-
-  function pinta(nuevo) {
-    lista.textContent = '';
-    let min = 0, eur = 0;
-    for (const [n, d] of elegidos) {
-      min += d.min; eur += d.eur;
-      const li = document.createElement('li');
-      li.innerHTML = '<span></span><span class="m"></span><span class="e"></span><button class="quitar" type="button">×</button>';
-      li.children[0].textContent = n; li.children[1].textContent = d.min + ' min'; li.children[2].textContent = d.eur + ' €';
-      li.children[3].setAttribute('aria-label', 'Quitar ' + n);
-      li.children[3].onclick = () => alterna(n);
-      if (n !== nuevo) li.style.animation = 'none';
-      lista.append(li);
-    }
-    const n = elegidos.size;
-    tarjeta.classList.toggle('llena', n > 0);
-    total.hidden = !n;
-    actual = { min, eur };
-    if (tarjetaVer || quieto) cuenta(); else if (nuevo) nuevas = true;
-    wa.href = 'https://wa.me/?text=' + encodeURIComponent(mensaje());
-    ver();
-    const b = nuevo && !quieto && flota.classList.contains('ver') && $$('.t').find(x => x.dataset.n === nuevo);
-    if (b && flotaVal) vuela(b).then(rueda); // el precio aterriza en la casilla del número
-    else if (b) { flotaN.hidden = false; flotaN.style.visibility = 'hidden'; vuela(b).then(() => { flotaN.style.visibility = ''; rueda(); }); } // primero: casilla invisible hasta que llega
-    else rueda();
-    $('.flota__t').textContent = n ? 'Tu cita' : 'Pedir cita';
-    $('.flota').setAttribute('aria-label', n ? 'Tu cita: ' + n + (n === 1 ? ' tratamiento' : ' tratamientos') : 'Pedir cita');
+  const enlace = () => { wa.href = 'https://wa.me/?text=' + encodeURIComponent(mensaje()); };
+  function cifras(sube) {
+    const { min, eur } = cuenta(), n = elegidos.size, ms = sube ? 380 : 200;
+    document.body.classList.toggle('vacio', !n);
+    tots.forEach(t => cifra(t, n ? durac(min) + ', ' + eur + ' €' : 'Toca lo que quieras', sube, ms));
+    citas.forEach(t => { cifra(t, n ? 'Tu cita, ' + eur + ' €' : 'Pedir cita', sube, ms); t.parentNode.setAttribute('aria-label', n ? `Tu cita: ${eur} euros` : 'Pedir cita'); });
+    cifra(sumaN, durac(min) + ', ' + eur + ' €', sube, ms);
   }
-
-  /* e) La suma cuenta desde lo último que se vio (con rAF), solo cuando la tarjeta está a la vista */
-  let visto = { min: 0, eur: 0 }, actual = visto, nuevas = false, tarjetaVer = false, cuentaId = 0;
-  const sumaSr = $('.tarjeta__suma-sr');
-  const pon = (m, e, fin) => { suma.textContent = durac(m) + ' · ' + e + ' €'; if (fin) sumaSr.textContent = suma.textContent; };
-  function cuenta() {
-    cancelAnimationFrame(cuentaId);
-    const a = visto, z = actual, t0 = performance.now();
-    visto = z;
-    if (quieto || (a.min === z.min && a.eur === z.eur)) return pon(z.min, z.eur, 1);
-    const paso = t => {
-      const k = Math.min(1, (t - t0) / 700), e = 1 - Math.pow(1 - k, 4);
-      pon(Math.round(a.min + (z.min - a.min) * e), Math.round(a.eur + (z.eur - a.eur) * e), k === 1);
-      if (k < 1) cuentaId = requestAnimationFrame(paso);
-    };
-    cuentaId = requestAnimationFrame(paso);
-  }
-  /* e) El sello cae cuando la tarjeta entra en pantalla con cosas nuevas (no al tocar) */
-  new IntersectionObserver(([e]) => {
-    tarjetaVer = e.isIntersecting;
-    if (!tarjetaVer) return;
-    cuenta();
-    if (nuevas && elegidos.size) { sello.classList.remove('cae'); void sello.offsetWidth; sello.classList.add('cae'); }
-    nuevas = false;
-  }, { threshold: .45 }).observe(tarjeta);
-
-  /* e) El número del botón fijo rueda: el viejo sube y el nuevo entra por abajo */
-  let flotaVal = 0;
-  function rueda() {
-    const n = elegidos.size, viejo = flotaN.lastElementChild;
-    flotaN.hidden = !n;
-    if (n === flotaVal && viejo) return;
-    const nuevo = document.createElement('i');
-    nuevo.textContent = n || ''; // con 0 la casilla queda vacía, esperando al primer precio
-    flotaN.style.setProperty('--dir', n > flotaVal ? 1 : -1);
-    flotaVal = n;
-    if (quieto || !viejo) { flotaN.replaceChildren(nuevo); return; }
-    viejo.className = 'sale'; viejo.onanimationend = () => viejo.remove();
-    nuevo.className = 'entra'; flotaN.append(nuevo);
-  }
-
-  /* e) FLIP: el precio tocado vuela en arco hasta el número del botón fijo */
   function vuela(b) {
-    const de = b.querySelector('.t__e'), r = de.getBoundingClientRect(), f = flotaN.getBoundingClientRect();
-    const m42 = new DOMMatrix(getComputedStyle(flota).transform).m42; // el botón aún está subiendo: su sitio final es sin ese desplazamiento
-    const dx = f.right - r.right, dy = f.top - m42 + f.height / 2 - (r.top + r.height / 2);
-    const c = de.cloneNode(true), cs = getComputedStyle(de);
-    c.className = 'vuelo';
-    // 7) sale con la letra del nombre a 2,4x: empieza a su tamaño, crece en el aire y aterriza pequeño en la casilla
-    const g = 2.4, fs = parseFloat(cs.fontSize), alto = Math.max(60, Math.min(160, Math.abs(dy) * .3)), pasos = [];
-    Object.assign(c.style, { right: (innerWidth - r.right) + 'px', top: (r.top + r.height / 2 - fs * g / 2) + 'px', font: '300 ' + fs * g + 'px/1 Newsreader, serif', color: cs.color });
-    document.body.append(c);
-    for (let i = 0; i <= 16; i++) {
-      const k = i / 16, cima = 1.2 / g * 2;
-      const e = k < .45 ? 1 / g + (cima - 1 / g) * Math.sin(k / .45 * Math.PI / 2) : cima - (cima - .4 / g) * ((k - .45) / .55);
-      pasos.push({ transform: 'translate(' + (dx * k).toFixed(1) + 'px,' + (dy * k - alto * 4 * k * (1 - k)).toFixed(1) + 'px) scale(' + e.toFixed(3) + ')', opacity: k > .85 ? (1 - k) / .15 : 1 });
+    const de = b.querySelector('b'), r = de.getBoundingClientRect(), a = b.closest('.ficha__t').querySelector('.tot__n').getBoundingClientRect();
+    const c = document.createElement('span'); c.className = 'vuelo'; c.textContent = de.textContent; c.style.color = getComputedStyle(b).color; document.body.append(c);
+    const x0 = r.right - c.offsetWidth, y0 = r.top, x1 = a.right - c.offsetWidth, y1 = Math.min(innerHeight + 10, a.top + (a.height - c.offsetHeight) / 2), alto = Math.min(90, 34 + Math.abs(x1 - x0) * .12), P = [];
+    for (let i = 0; i <= 18; i++) { const k = i / 18; P.push({ transform: `translate(${x0 + (x1 - x0) * k}px,${y0 + (y1 - y0) * k - alto * 4 * k * (1 - k)}px) scale(${1 + .55 * Math.sin(Math.PI * k)})`, opacity: k > .86 ? (1 - k) / .14 : 1 }); }
+    return c.animate(P, { duration: 450, easing: 'cubic-bezier(.45,.05,.35,1)' }).finished.finally(() => c.remove());
+  }
+  let nuevas = false, tarjetaVer = false;
+  function alterna(n, desde) {
+    const b = filas.find(x => x.dataset.n === n), pone = !elegidos.has(n);
+    if (pone) elegidos.set(n, { min: +b.dataset.min, eur: +b.dataset.eur }); else elegidos.delete(n);
+    b.setAttribute('aria-pressed', pone); $$('.mas').forEach(m => m.dataset.de === n && m.setAttribute('aria-pressed', pone));
+    if (pone) {
+      navigator.vibrate?.(8); nuevas = true;
+      const li = document.createElement('li'), d = elegidos.get(n); li.dataset.n = n;
+      li.innerHTML = '<div><span></span><small></small><b></b><button class="quitar" type="button">Quitar</button></div>';
+      const [a, m, e, q] = li.firstChild.children; a.textContent = n; m.textContent = d.min + ' min'; e.textContent = d.eur + ' €'; q.setAttribute('aria-label', 'Quitar ' + n); q.onclick = () => alterna(n);
+      lista.append(li);
+    } else {
+      const li = $$('li', lista).find(x => x.dataset.n === n && !x.fuera);
+      if (li) { li.fuera = 1; const f = () => li.remove(); if (mueve && tarjetaVer) li.animate([{ gridTemplateRows: '1fr', opacity: 1 }, { gridTemplateRows: '0fr', opacity: 0 }], { duration: 200, easing: 'ease-out', fill: 'forwards' }).finished.then(f, f); else f(); }
     }
-    const fin = () => c.remove();
-    const v = getComputedStyle(document.documentElement), ms = n => parseFloat(v.getPropertyValue(n)) * 1000, cur = n => v.getPropertyValue(n).trim();
-    return c.animate(pasos, { duration: ms('--t-vuelo'), easing: cur('--ease-door') }).finished.then(() => { fin(); flota.animate([{ scale: 1 }, { scale: 1.06 }, { scale: 1 }], { duration: ms('--t-pulso'), easing: cur('--ease-out') }); }, fin);
+    tarjeta.classList.toggle('llena', elegidos.size > 0); suma.hidden = !elegidos.size; enlace();
+    const { min, eur } = cuenta(); $('[data-aviso]').textContent = elegidos.size ? `Total aproximado: ${durac(min)}, ${eur} euros` : 'Cita vacía';
+    if (pone && mueve && desde) vuela(desde).then(() => cifras(true)); else cifras(pone);
   }
+  filas.forEach(b => b.addEventListener('click', () => alterna(b.dataset.n, b)));
+  $$('.mas').forEach(m => m.addEventListener('click', () => alterna(m.dataset.de)));
+  $$('.opc input').forEach(i => i.addEventListener('change', enlace));
+  cifras(true); enlace();
 
-  function alterna(n) {
-    const b = $$('.t').find(x => x.dataset.n === n);
-    if (elegidos.has(n)) { elegidos.delete(n); b && b.setAttribute('aria-pressed', 'false'); pinta(); }
-    else { elegidos.set(n, { min: +b.dataset.min, eur: +b.dataset.eur }); b.setAttribute('aria-pressed', 'true'); pinta(n); }
+  /* Cae la baldosa y deja el sello: cuando la tarjeta esta a la vista con algo nuevo */
+  const baldosa = $('.baldosa'), sello = $('.sello');
+  async function cae() {
+    const O = { fill: 'forwards' };
+    sello.style.opacity = 0;
+    await baldosa.animate([{ transform: 'translateY(-190px) rotate(13deg) scale(1.35)', opacity: 0 }, { opacity: 1, offset: .3 }, { transform: 'none', opacity: 1 }], { duration: 320, easing: 'cubic-bezier(.55,0,1,.45)', ...O }).finished;
+    tarjeta.animate([{ transform: 'none' }, { transform: 'translateY(4px) rotate(.25deg)' }, { transform: 'none' }], { duration: 220, easing: 'ease-out' });
+    await baldosa.animate([{ transform: 'none' }, { transform: 'scale(1.04,.95)' }, { transform: 'none' }], { duration: 90, ...O }).finished;
+    sello.style.opacity = ''; await espera(240);
+    baldosa.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(-46px) rotate(-5deg)', opacity: 0 }], { duration: 260, easing: 'ease-in', ...O });
   }
+  new IntersectionObserver(([e]) => { tarjetaVer = e.isIntersecting; if (tarjetaVer && nuevas && elegidos.size) { nuevas = false; if (mueve) cae(); } }, { threshold: .4 }).observe(tarjeta);
 
-  const flota = $('.flota');
-  $$('.t').forEach(b => { b.setAttribute('aria-pressed', 'false'); b.addEventListener('click', () => alterna(b.dataset.n)); });
-  $$('.opc input').forEach(i => i.addEventListener('change', () => pinta()));
-  pinta();
+  /* ---------- Botones fijos ---------- */
+  const barra = $('.barra'), sig = $('[data-sig]'), fija = $('.fija');
+  // en el movil la barra se aparta mientras hay carta debajo: la carta ya trae su total y su boton
+  const cartas = $$('.ficha__t'), tapa = () => cartas.some(c => { const r = c.getBoundingClientRect(); return r.top < innerHeight - 90 && r.bottom > innerHeight - 90; });
+  const cita = $('.cita'), esconde = () => { const f = cita.getBoundingClientRect().top < innerHeight * .65; barra.classList.toggle('fuera', f || (movil.matches && tapa())); fija.classList.toggle('fuera', f); };
+  addEventListener('scroll', esconde, { passive: true }); esconde();
 
-  /* ---------- Botón fijo: aparece tras la portada, se esconde en la tarjeta ---------- */
-  let pasoPortada = false, enCita = false;
-  ver = () => flota.classList.toggle('ver', pasoPortada && !enCita && elegidos.size > 0);
-  new IntersectionObserver(([e]) => { pasoPortada = !e.isIntersecting && e.boundingClientRect.top < 0; ver(); }).observe($('.portada'));
-  new IntersectionObserver(([e]) => { enCita = e.isIntersecting; ver(); }, { rootMargin: '0px 0px -30% 0px' }).observe($('.cita'));
-
-  /* ---------- El nombre de lado a lado: la "l" toca el margen derecho ---------- */
-  const nombre = $('.nombre'), palabra = $('.nombre__palabra');
-  function ajusta() {
-    if (document.fonts && !document.fonts.check('300 100px Melodrama')) return; // con la letra de reserva saldría otro ancho y daría un salto
-    palabra.style.fontSize = '100px';
-    const r = palabra.getBoundingClientRect(), caja = nombre.clientWidth;
-    palabra.style.fontSize = (100 * caja / r.width).toFixed(2) + 'px';
+  /* Las barras del navegador llevan el color de la habitacion */
+  const barras = $('meta[name=theme-color]'), calle = $('.carrer');
+  let placa = '', suelo = '';
+  function tine() {
+    const c = calle.getBoundingClientRect().top < innerHeight * .5 ? '#4a170d' : cita.getBoundingClientRect().top < innerHeight * .5 ? '#b8431f' : placa || '#bc4726';
+    if (c !== suelo) { suelo = c; barras.content = c; document.body.style.backgroundColor = c; }
   }
-  ajusta(); document.fonts && document.fonts.ready.then(ajusta);
-  let rz; addEventListener('resize', () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(ajusta); });
+  addEventListener('scroll', tine, { passive: true });
 
-  /* ---------- Plano: el recorrido desde la puerta avanza con el scroll ---------- */
-  const piso = $('#piso'), ruta = $('#recorrido'), tu = $('.plano__tu');
-  const L = ruta.getTotalLength();
-  const paradas = [['sala', 442], ['cabina', 817], ['fons', 1162], ['galeria', 1457]]; // largo del recorrido al cruzar cada puerta
-  const habs = Object.fromEntries($$('.plano a').map(a => [a.dataset.hab, a]));
-  ruta.style.strokeDasharray = L;
-  function recorre(k) {
-    const d = L * k;
-    ruta.style.strokeDashoffset = L - d;
-    const p = ruta.getPointAtLength(d);
-    tu.setAttribute('cx', p.x); tu.setAttribute('cy', p.y);
-    for (const [h, umbral] of paradas) habs[h].classList.toggle('lit', d >= umbral);
+  if (!mueve) return;
+
+  /* ---------- La visita ---------- */
+  const NOM = ['portada', 'sala', 'cabina', 'fons', 'galeria'], PLACA = ['', '#234a38', '#e9a596', '#2b120b', '#e3bf6d'], CLARO = [0, 0, 1, 0, 1];
+  const SIG = [['Entrar en el piso', '#sala'], ['Ir a la cabina', '#cabina'], ['Ir al fondo', '#fons'], ['Ir a la galería', '#galeria'], ['Cómo llegar', '#llegar']];
+  const FPS = 30, CUADROS = [0, 60, 44, 44, 44];
+  const escena = $('.escena'), lienzo = $('canvas'), cx = lienzo.getContext('2d'), portada = $('.portada'), habs = $$('.hab');
+
+  /* ordenador: al irse una ficha hacia arriba, el logo se aparta para no pisarse con su texto */
+  const fichas = $$('.ficha'), aparta = () => escena.classList.toggle('pasa', innerWidth > 899 && fichas.some(f => { const r = f.getBoundingClientRect(); return r.top < -24 && r.bottom > 0; }));
+  addEventListener('scroll', aparta, { passive: true }); aparta();
+  let fotos = [], videos = [], tope = [], meta = [0, 0, 0, 0, 0], ahora = [0, 0, 0, 0, 0], listo = false, sucio = true, tAnt = 0, H = 0, corte = null, ultima = -1, v0 = '';
+
+  function mide() {
+    H = escena.offsetHeight; const d = Math.min(devicePixelRatio || 1, movil.matches ? 3 : 2), w = Math.round(innerWidth * d), h = Math.round(H * d);
+    if (lienzo.width !== w || lienzo.height !== h) { lienzo.width = w; lienzo.height = h; }
+    tope = habs.map((el, i) => { const y = el.getBoundingClientRect().top + scrollY, tr = parseFloat(getComputedStyle(el).getPropertyValue('--tramo')) / 100 * H; return { a: i ? y - H * .55 : 0, b: y + tr }; });
+    sucio = true;
   }
-  const escena = $('.piso__escena'), ancho = matchMedia('(min-width: 900px)');
-  const fotos = $$('.ventana__fotos img'), rail = $('.ventana__rail');
-  let sala = 0;
-  function ventana(d) {
-    const i = paradas.filter(([, u]) => d >= u).length;
-    if (i === sala) return;
-    fotos.forEach(f => f.classList.remove('fue')); fotos[sala].classList.replace('on', 'fue'); fotos[i].classList.add('on'); // 4) la nueva abre su puerta sobre la anterior
-    rail.style.transform = 'translateY(' + (-64 * i) + 'px)';
-    sala = i;
-  }
-  if (quieto) recorre(1);
-  else {
-    let pedido = false;
-    const mide = () => {
-      pedido = false;
-      const vh = innerHeight;
-      let k;
-      if (ancho.matches) { // plano fijado: el recorrido sigue a la escena de 250vh y se para en la galería al final
-        const r = escena.getBoundingClientRect();
-        k = Math.min(1, Math.max(0, -r.top / (r.height - vh) * 1.1));
-      } else {
-        const r = piso.getBoundingClientRect();
-        k = Math.min(1, Math.max(0, (vh * .75 - r.top) / (r.height * .8)));
+  const llegada = id => { const i = NOM.indexOf(id); return i < 1 ? 0 : Math.ceil(tope[i - 1].b) + 2; };
+
+  function carga() {
+    const v = movil.matches ? 'm' : 'd'; if (v === v0) return; v0 = v;
+    fotos = NOM.map((n, i) => { const im = new Image; im.decoding = 'async'; if (i < 2) im.src = `img/${n}-${v}.webp`; else im.dataset.src = `img/${n}-${v}.webp`; im.onload = () => { sucio = true; }; return im; });
+    videos.forEach(x => x && URL.revokeObjectURL(x.src)); videos = [];
+    const ahorro = navigator.connection?.saveData;
+    (async () => {
+      if (document.readyState !== 'complete') await new Promise(r => addEventListener('load', r, { once: true }));
+      await espera(300);
+      for (let k = 1; k < 5 && v === v0; k++) {
+        if (fotos[k].dataset.src) fotos[k].src = fotos[k].dataset.src;
+        if (ahorro) continue;
+        try {
+          const b = await (await fetch(`img/visita-${k}-${v}.mp4`)).blob(); if (v !== v0) return;
+          const x = document.createElement('video'); x.muted = x.playsInline = true; x.setAttribute('muted', ''); x.setAttribute('playsinline', ''); x.preload = 'auto'; x.src = URL.createObjectURL(b);
+          x.addEventListener('seeked', () => { x.f = x.pide; sucio = true; });
+          x.addEventListener('loadeddata', () => { x.va = 1; sucio = true; });
+          x.load(); videos[k] = x; despierta(x);
+        } catch { /* sin video: la visita pasa de una habitacion a otra con un fundido */ }
       }
-      recorre(k);
-      if (ancho.matches) ventana(L * k);
-    };
-    addEventListener('scroll', () => { if (!pedido) { pedido = true; requestAnimationFrame(mide); } }, { passive: true });
-    mide();
+    })();
+  }
+  // iOS no pinta fotogramas de un video hasta que se ha reproducido una vez
+  const despierta = x => x.play().then(() => { x.pause(); x.ok = 1; x.pide = -1; sucio = true; }, () => {});
+  addEventListener('touchend', () => videos.forEach(x => x && !x.ok && despierta(x)), { passive: true });
+
+  function pon(im, a = 1) {
+    const iw = im.videoWidth || im.naturalWidth || im.width, ih = im.videoHeight || im.naturalHeight || im.height; if (!iw || a <= 0) return;
+    const W = lienzo.width, h = Math.max(lienzo.height, W * ih / iw), w = h * iw / ih;
+    cx.globalAlpha = a; cx.drawImage(im, (W - w) / 2, (lienzo.height - h) * (movil.matches ? .17 : .2), w, h); cx.globalAlpha = 1;
+  }
+  const hay = im => im && im.complete && im.naturalWidth;
+
+  function busca(x, i) {
+    if (!x || !x.va || !x.ok) return;
+    const f = Math.round(lim(ahora[i]) * (CUADROS[i] - 1));
+    if (x.pide !== f && !x.seeking) { x.pide = f; x.currentTime = (f + .5) / FPS; }
+  }
+  function pinta(t) {
+    let k = 0; for (let i = 1; i < 5; i++) if (ahora[i] > 0) k = i;
+    const p = k ? ahora[k] : 0;
+    // los videos vecinos esperan colocados en el fotograma que tocara
+    videos.forEach(busca);
+    if (!sucio && !corte) return; sucio = false;
+    if (!k || p <= 0) { if (hay(fotos[0])) pon(fotos[0]); }
+    else if (p >= 1) { if (hay(fotos[k])) pon(fotos[k]); else sucio = true; }
+    else {
+      const x = videos[k], A = fotos[k - 1], B = fotos[k];
+      if (x && x.f >= 0 && x.va) { pon(x); if (hay(A)) pon(A, 1 - p / .05); if (hay(B)) pon(B, (p - .94) / .05); }
+      else { if (hay(A)) pon(A); if (hay(B)) pon(B, suave(lim((p - .35) / .3))); }
+    }
+    if (corte) { const a = 1 - (t - corte.t) / 480; if (a <= 0) corte = null; else { cx.globalAlpha = suave(a); cx.drawImage(corte.im, 0, 0); cx.globalAlpha = 1; } }
   }
 
-  /* ---------- c) d) f) Un solo bucle rAF: rueda suave, parallax de las puertas y la luz de la galería.
-     Solo corre mientras algo se mueve; con reduced-motion no arranca. ---------- */
-  if (!quieto) {
-    const piezas = [], vh = () => innerHeight, lim = v => Math.max(-1, Math.min(1, v));
-    let id = 0;
-    const bucle = () => { let sigue = false; for (const f of piezas) sigue = f() | sigue; id = sigue ? requestAnimationFrame(bucle) : 0; };
-    const despierta = () => { if (!id) id = requestAnimationFrame(bucle); };
-    // -1 cuando el centro del bloque está abajo de la pantalla, 1 cuando ya ha subido
-    const paso = el => { const r = el.getBoundingClientRect(); return lim((vh() / 2 - r.top - r.height / 2) / (vh() / 2 + r.height / 2)); };
-
-    /* f) Rueda con inercia (lerp .1, ×.8), solo con ratón. El scroll sigue siendo el nativo (scrollTo), así el plano fijado no se entera. */
-    if (matchMedia('(pointer: fine)').matches) {
-      const raiz = document.documentElement;
-      let meta = scrollY, pos = scrollY, conduce = false;
-      addEventListener('wheel', e => {
-        if (e.ctrlKey || e.defaultPrevented || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
-        if (!conduce) meta = pos = scrollY;
-        const d = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? vh() : 1);
-        meta = Math.max(0, Math.min(raiz.scrollHeight - vh(), meta + d * .8));
-        e.preventDefault();
-        if (!conduce) { conduce = true; raiz.style.scrollBehavior = 'auto'; }
-        despierta();
-      }, { passive: false });
-      addEventListener('scroll', () => { if (!conduce) meta = pos = scrollY; }, { passive: true });
-      piezas.push(() => {
-        if (!conduce) return false;
-        pos += (meta - pos) * .1;
-        if (Math.abs(meta - pos) < .5) { pos = meta; conduce = false; raiz.style.scrollBehavior = ''; }
-        scrollTo(0, pos);
-        return conduce;
-      });
-    }
-
-    /* c) La puerta se abre al entrar (desde la bisagra, en CSS) y la foto de dentro va con retraso: ±4 %, lerp .12 */
-    const puertas = $$('.hab__foto').map(f => ({ f, img: f.querySelector('img'), y: 0, ver: false }));
-    /* Se observa la imagen y no el marco: el marco recortado del todo (clip-path al 100 %) no cuenta como visible en Chrome y la puerta de la derecha no se abría */
-    const abre = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.closest('.hab__foto').classList.add('abierta'); abre.unobserve(e.target); } }), { rootMargin: '0px 0px -18% 0px' });
-    const mira = new IntersectionObserver(es => { es.forEach(e => { puertas.find(p => p.img === e.target).ver = e.isIntersecting; }); despierta(); }, { rootMargin: '15% 0px' });
-    puertas.forEach(p => { abre.observe(p.img); mira.observe(p.img); });
-    /* Red de seguridad: si se llega de un salto (enlace, tarjeta) y el observador no avisa, la puerta se abre igual */
-    const repasa = () => { for (const p of puertas) { if (p.f.classList.contains('abierta')) continue; const r = p.f.getBoundingClientRect(); if (r.top < innerHeight * .82 && r.bottom > 0) p.f.classList.add('abierta'); } };
-    addEventListener('scroll', repasa, { passive: true }); addEventListener('scrollend', repasa);
-    piezas.push(() => {
-      let mueve = false;
-      for (const p of puertas) {
-        if (!p.ver) continue;
-        const meta = paso(p.f) * 4;
-        p.y += (meta - p.y) * .12;
-        if (Math.abs(meta - p.y) > .01) mueve = true;
-        p.img.style.translate = '0 ' + p.y.toFixed(3) + '%';
-      }
-      return mueve;
+  function estado() {
+    let k = 0; for (let i = 1; i < 5; i++) if (ahora[i] >= .5) k = i;
+    portada.classList.toggle('sale', ahora[1] > .035);
+    habs.forEach((el, i) => {
+      const en = ahora[i + 1] > .985 && !(ahora[i + 2] > .01);
+      if (en !== el.classList.contains('en')) { el.classList.toggle('en', en); banderas($$('.b', el), en); }
     });
+    if (k === ultima) return; ultima = k;
+    escena.dataset.en = NOM[k]; escena.style.color = CLARO[k] ? '#2b120b' : ''; escena.style.setProperty('--placa', PLACA[k]); placa = PLACA[k]; tine();
+    cifra(sig, SIG[k][0], true, 320); sig.href = SIG[k][1];
+  }
+  const banderas = (bs, en) => bs.forEach((b, i) => { clearTimeout(b.tm); if (en) b.tm = setTimeout(() => b.classList.remove('alta'), 120 + i * 90); else b.classList.add('alta'); });
+  $$('.hab .b').forEach(b => b.classList.add('alta'));
 
-    /* d) Luz de la galería: el scroll mueve el sol (desplaza y gira la sombra) y el ratón la empuja ±1,5 % */
-    const luz = $('.galeria__luz');
-    let luzVer = false, cx = 0, cy = 0, lx = 0, ly = 0, lr = 0;
-    new IntersectionObserver(([e]) => { luzVer = e.isIntersecting; despierta(); }).observe(luz);
-    if (matchMedia('(pointer: fine)').matches) {
-      luz.addEventListener('pointermove', e => { const r = luz.getBoundingClientRect(); cx = lim((e.clientX - r.left) / r.width * 2 - 1); cy = lim((e.clientY - r.top) / r.height * 2 - 1); despierta(); });
-      luz.addEventListener('pointerleave', () => { cx = cy = 0; despierta(); });
-    }
-    piezas.push(() => {
-      if (!luzVer) return false;
-      const k = paso(luz), tx = -k * 3 + cx * 1.5, ty = k * 2 + cy * 1.5, tr = k * 2.5;
-      lx += (tx - lx) * .08; ly += (ty - ly) * .08; lr += (tr - lr) * .08;
-      luz.style.setProperty('--lx', lx.toFixed(3) + '%');
-      luz.style.setProperty('--ly', ly.toFixed(3) + '%');
-      luz.style.setProperty('--lr', lr.toFixed(3) + 'deg');
-      return Math.abs(tx - lx) + Math.abs(ty - ly) + Math.abs(tr - lr) > .01;
-    });
-
-    addEventListener('scroll', despierta, { passive: true });
-    despierta();
-
-    /* 3) Títulos: cada palabra en su ranura; al entrar suben por líneas (60 ms entre líneas) y se dibuja el filete.
-       5) La carta de la cabina se dibuja raya a raya */
-    const titulos = $$('.h2');
-    titulos.forEach(h => {
-      const palabras = h.textContent.trim().split(/\s+/);
-      h.textContent = '';
-      palabras.forEach((w, i) => { const a = document.createElement('span'), b = document.createElement('span'); a.className = 'pal'; b.textContent = w; a.append(b); h.append(a); if (i < palabras.length - 1) h.append(' '); });
-    });
-    $$('.hab--cabina .t').forEach((t, i) => t.style.setProperty('--i', i));
-    const entra = new IntersectionObserver(es => es.forEach(e => {
-      if (!e.isIntersecting) return;
-      const el = e.target;
-      if (el.matches('.h2')) { const pals = $$('.pal', el), tops = [...new Set(pals.map(q => q.offsetTop))]; pals.forEach(q => q.style.setProperty('--l', tops.indexOf(q.offsetTop))); }
-      el.classList.add('dentro'); entra.unobserve(el);
-    }), { rootMargin: '0px 0px -12% 0px' });
-    titulos.forEach(h => entra.observe(h));
-    entra.observe($('.hab--cabina .carta'));
+  function bucle(t) {
+    const dt = Math.min(64, t - tAnt || 16); tAnt = t; const y = scrollY;
+    for (let i = 1; i < 5; i++) meta[i] = lim((y - tope[i - 1].a) / (tope[i - 1].b - tope[i - 1].a));
+    const q = 1 - Math.exp(-dt / 120);
+    for (let i = 1; i < 5; i++) if (ahora[i] !== meta[i]) { ahora[i] += (meta[i] - ahora[i]) * q; if (Math.abs(meta[i] - ahora[i]) < .0015) ahora[i] = meta[i]; sucio = true; }
+    pinta(t); estado(); requestAnimationFrame(bucle);
   }
 
-  /* ---------- Horario: hoy marcado y abierto ahora (hora de Barcelona) ---------- */
-  const ahora = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Madrid' }));
-  const dia = ahora.getDay(), h = ahora.getHours() + ahora.getMinutes() / 60;
-  const fila = $('.horario tr[data-d="' + dia + '"]'); fila && fila.classList.add('hoy');
-  const cierra = dia >= 1 && dia <= 5 ? 20 : dia === 6 ? 14 : 0;
-  const abierto = cierra && h >= 10 && h < cierra;
-  const marca = $('[data-ahora]');
-  marca.classList.toggle('si', !!abierto);
-  marca.textContent = abierto ? 'Abierto, cierra a las ' + cierra + ':00' : (dia === 6 && h >= 14) || dia === 0 ? 'Cerrado, abre el lunes a las 10:00' : h < 10 && cierra ? 'Abre hoy a las 10:00' : 'Cerrado, abre mañana a las 10:00';
+  /* Ir a una habitacion: la de al lado se recorre; las de mas lejos, con un fundido */
+  let yendo = 0;
+  function va(id, foco) {
+    const i = NOM.indexOf(id), y = i >= 0 ? llegada(id) : $('#' + id).getBoundingClientRect().top + scrollY, y0 = scrollY;
+    let aqui = 0; for (let j = 1; j < 5; j++) if (ahora[j] >= .5) aqui = j;
+    const cerca = i >= 0 ? Math.abs(i - aqui) <= 1 && Math.abs(y - y0) < H * 3.4 : Math.abs(y - y0) < H * 1.6;
+    cancelAnimationFrame(yendo); yendo = 0;
+    const fin = () => { if (foco) { const h = $('h1,h2', $('#' + (i === 0 ? 'inicio' : id))); if (h) { h.tabIndex = -1; h.style.outline = 'none'; setTimeout(() => h.focus({ preventScroll: true }), 700); } } };
+    if (!cerca) {
+      const im = document.createElement('canvas'); im.width = lienzo.width; im.height = lienzo.height; im.getContext('2d').drawImage(lienzo, 0, 0);
+      scrollTo(0, y); if (i >= 0) { for (let j = 1; j < 5; j++) ahora[j] = meta[j] = j <= i ? 1 : 0; if (fotos[i].dataset.src && !fotos[i].src) fotos[i].src = fotos[i].dataset.src; corte = { im, t: performance.now() }; sucio = true; }
+      return fin();
+    }
+    const D = lim(Math.abs(y - y0) / H * 900, 500, 1900), t0 = performance.now();
+    const paso = t => { const k = lim((t - t0) / D); scrollTo(0, y0 + (y - y0) * suave(k)); if (k < 1) yendo = requestAnimationFrame(paso); else { yendo = 0; fin(); } };
+    yendo = requestAnimationFrame(paso);
+  }
+  ['wheel', 'touchstart', 'keydown'].forEach(e => addEventListener(e, () => { cancelAnimationFrame(yendo); yendo = 0; }, { passive: true }));
+  addEventListener('click', e => {
+    const a = e.target.closest?.('a[href^="#"]'); if (!a || e.metaKey || e.ctrlKey) return;
+    let id = a.getAttribute('href').slice(1); if (id === 'inicio') id = 'portada'; if (id !== 'portada' && !document.getElementById(id)) return;
+    e.preventDefault(); va(id, true);
+  });
+
+  /* Se encienden las luces, de la sala a la galeria, y cada banderita se clava con la suya */
+  const LUZ = {
+    d: ['7.50% 48.94%,32.89% 38.34%,41.21% 61.96%,42.05% 74.7%,15.20% 88.74%,12.48% 75.99%', '32.89% 38.34%,45.95% 32.89%,55.77% 54.85%,55.76% 67.53%,42.05% 74.7%,34.07% 50.77%', '45.95% 32.89%,64.99% 24.94%,76.75% 44.6%,75.61% 57.16%,55.76% 67.53%,46.43% 45.2%', '64.53% 37.04%,64.99% 24.94%,80.36% 18.52%,102.23% 48.38%,99.66% 60.98%,82.98% 70.55%'],
+    m: ['6.32% 36%,44.63% 28.6%,69.28% 41.14%,68.69% 47.24%,30.37% 55.5%,7.98% 42.14%', '29.48% 49.49%,69.28% 41.14%,84.64% 48.95%,83.45% 54.97%,44.31% 63.82%,30.37% 55.5%', '43.96% 57.92%,84.64% 48.95%,111.45% 62.59%,109.12% 68.41%,68.66% 78.35%,44.31% 63.82%', '44.53% 78.66%,111.45% 62.59%,138.16% 76.17%,134.59% 81.75%,68.35% 99.35%,44.89% 84.18%']
+  };
+  async function luces() {
+    const luz = $('.luz'), im = $('.luz img'), bs = $$('.portada .b');
+    if (scrollY > 40 || location.hash) { luz.style.opacity = 1; escena.classList.add('encendida'); return; }
+    bs.forEach(b => b.classList.add('alta'));
+    await Promise.race([im.decode().catch(() => {}), espera(4000)]);
+    const T = LUZ[movil.matches ? 'm' : 'd'].map((p, i) => {
+      const c = luz.cloneNode(true); c.className = 'trozo'; c.style.clipPath = `polygon(${p})`; c.style.opacity = 0; luz.before(c); c.firstChild.lastElementChild.alt = '';
+      setTimeout(() => bs[i].classList.remove('alta'), 260 + i * 140 + 180);
+      return c.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, delay: 260 + i * 140, easing: EASE, fill: 'forwards' }).finished;
+    });
+    await Promise.all(T); await luz.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, fill: 'forwards' }).finished; luz.style.opacity = 1; escena.classList.add('encendida');
+    $$('.trozo').forEach(c => c.remove());
+  }
+
+  carga(); mide(); luces(); requestAnimationFrame(bucle);
+  let ancho = innerWidth;
+  addEventListener('resize', () => { if (innerWidth !== ancho || !movil.matches) { ancho = innerWidth; carga(); mide(); } });
+  addEventListener('load', mide); document.fonts?.ready.then(mide); new ResizeObserver(mide).observe($('.visita'));
+  if (NOM.includes(location.hash.slice(1))) addEventListener('load', () => { mide(); va(location.hash.slice(1)); });
 })();
